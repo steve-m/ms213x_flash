@@ -29,6 +29,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <sys/stat.h>
@@ -493,7 +494,7 @@ int extract_date(uint8_t *fw, char *iso_date)
 				   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
 	bool valid_month = false;
-	for (month = 1; month < 12; month++) {
+	for (month = 1; month <= 12; month++) {
 		if (!strncmp(months[month-1], date, 3)) {
 			valid_month = true;
 			break;
@@ -751,4 +752,3 @@ out:
 
 	return r >= 0 ? r : -r;
 }
-
