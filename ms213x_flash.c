@@ -208,6 +208,10 @@ int hidapi_get(uint8_t report_number, unsigned char *data, size_t length)
 
 #define CTRL_TIMEOUT	300
 
+/* A full chip erase may take several seconds, and the device stalls the
+ * control transfer until it has completed. So give it a longer timeout. */
+#define ERASE_TIMEOUT	60000
+
 int ms_get_hid_feature_report(unsigned char *data, size_t length)
 {
 	int r = 0;
@@ -234,7 +238,8 @@ int ms_get_hid_feature_report(unsigned char *data, size_t length)
 	return r;
 }
 
-int ms_send_hid_feature_report(unsigned char *data, size_t length)
+int ms_send_hid_feature_report_timeout(unsigned char *data, size_t length,
+				      unsigned int timeout)
 {
 	int report_number = 0x01;
 	int transfer_len = length;
@@ -257,8 +262,13 @@ int ms_send_hid_feature_report(unsigned char *data, size_t length)
 		HID_REPORT_SET, (3 << 8) | report_number,
 		ms_hid_if,
 		(unsigned char *)buf, transfer_len,
-		CTRL_TIMEOUT);
+		timeout);
 	}
+}
+
+int ms_send_hid_feature_report(unsigned char *data, size_t length)
+{
+	return ms_send_hid_feature_report_timeout(data, length, CTRL_TIMEOUT);
 }
 
 int ms_write_reg(uint16_t addr, uint8_t val)
@@ -368,7 +378,8 @@ int write_flash_page(uint32_t addr, uint8_t *buf)
 int erase_flash(void)
 {
 	uint8_t cmd[8] = { 0xfe };
-	return ms_send_hid_feature_report(cmd, sizeof(cmd));
+
+	return ms_send_hid_feature_report_timeout(cmd, sizeof(cmd), ERASE_TIMEOUT);
 }
 
 int access_flash(uint8_t *buf, uint32_t len, bool write)
