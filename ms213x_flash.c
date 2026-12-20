@@ -64,6 +64,7 @@ static struct libusb_device_handle *devh = NULL;
 hid_device *handle = NULL;
 adapter_t *device = NULL;
 bool use_hidapi = false;
+bool hid_driver_detached = false;
 bool is_ms213xs = false;
 uint8_t ms_hid_if;
 
@@ -126,7 +127,8 @@ int open_device(void)
 		if (devh) {
 			if (libusb_kernel_driver_active(devh, ms_hid_if) == 1) {
 				printf("Detaching HID Kernel driver\n");
-				libusb_detach_kernel_driver(devh, ms_hid_if);
+				if (libusb_detach_kernel_driver(devh, ms_hid_if) == 0)
+					hid_driver_detached = true;
 			}
 		}
 
@@ -737,6 +739,9 @@ int main(int argc, char **argv)
 out:
 	if (devh) {
 		libusb_release_interface(devh, ms_hid_if);
+		/* give the interface back, so hidraw users see the device again without a replug */
+		if (hid_driver_detached)
+			libusb_attach_kernel_driver(devh, ms_hid_if);
 		libusb_close(devh);
 	}
 
