@@ -634,17 +634,20 @@ int write_fw_to_flash(char *filename, char *backup_filename, size_t flash_size, 
 		uint8_t *verify_buf = malloc(flash_size + PAGE_LEN);
 		if (!verify_buf) {
 			perror("malloc");
+			r = -1;
 			goto out;
 		}
 
 		printf("Verifying flash (%zu bytes)\n", file_len);
-		int r = access_flash(verify_buf, file_len, false);
-		if (r < 0) {
+		int v = access_flash(verify_buf, file_len, false);
+		if (v < 0) {
 			fprintf(stderr, "Reading flash for verification failed\n");
+			r = v;
 		} else {
-			if (memcmp(fw, verify_buf, file_len) != 0)
-				fprintf(stderr, "Verification failed! Pleasy try running again.\n");
-			else
+			if (memcmp(fw, verify_buf, file_len) != 0) {
+				fprintf(stderr, "Verification failed! Please try running again.\n");
+				r = -1;
+			} else
 				printf("Successfully written and verified flash\n");
 		}
 
@@ -750,5 +753,6 @@ out:
 	}
 #endif
 
-	return r >= 0 ? r : -r;
+	/* r may hold the byte count of the last USB transfer: only negative values are errors */
+	return r >= 0 ? 0 : -r;
 }
